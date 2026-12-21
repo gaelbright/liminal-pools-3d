@@ -14,6 +14,15 @@ Juego 3D de exploración **no lineal** ambientado en las *Poolrooms*, pensado pa
 
 - **GitHub Pages:** activa Pages en *Settings → Pages* con la rama `main` y la carpeta raíz (`/`), y el juego queda publicado en `https://<usuario>.github.io/<repo>/`.
 
+### APK de Android (GitHub Actions)
+
+1. Abre la pestaña **Actions** del repositorio y elige **Generar APK**.
+2. Pulsa **Run workflow** → **Run workflow**. También se ejecuta solo en cada push a `main`.
+3. Cuando el run termine (✅, unos 3–5 minutos), entra en él y descarga **LiminalPools3D-APK** en la sección *Artifacts*.
+4. Descomprime el `.zip`, copia el `.apk` al teléfono, ábrelo y acepta *Instalar apps de origen desconocido*.
+
+La app usa [Capacitor](https://capacitorjs.com/) para empaquetar el juego, así que funciona sin conexión. Abre en pantalla completa inmersiva y mantiene la pantalla encendida. Para compilarla en tu equipo (necesitas JDK 21 y Android SDK): `npm ci && npm run apk`.
+
 ### Controles
 
 | Acción | Móvil | Teclado / Ratón |

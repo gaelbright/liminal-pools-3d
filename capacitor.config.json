@@ -1,0 +1,10 @@
+{
+  "appId": "com.gaelbright.liminalpools",
+  "appName": "Liminal Pools 3D",
+  "webDir": "www",
+  "backgroundColor": "#0b181c",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

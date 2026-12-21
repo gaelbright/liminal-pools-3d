@@ -1,0 +1,70 @@
+name: Generar APK
+
+# Se ejecuta:
+#  - a mano: pestaña "Actions" → "Generar APK" → botón "Run workflow"
+#  - automáticamente en cada push a main
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Compilar APK de Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Copiar el juego a la app Android
+        run: |
+          npm run build:www
+          npx cap sync android
+
+      - name: Compilar APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Renombrar APK
+        run: |
+          mkdir -p salida
+          cp android/app/build/outputs/apk/debug/app-debug.apk "salida/LiminalPools3D-${GITHUB_RUN_NUMBER}.apk"
+          ls -la salida
+
+      - name: Subir APK (descargable en la página del run)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiminalPools3D-APK
+          path: salida/*.apk
+          if-no-files-found: error
+          retention-days: 90

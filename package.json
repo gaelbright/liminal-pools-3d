@@ -1,0 +1,20 @@
+{
+  "name": "liminal-pools-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LIMINAL POOLS 3D — Juego Poolrooms 3D no lineal para móvil (WebGL2). Empaquetado Android con Capacitor.",
+  "scripts": {
+    "build:www": "node scripts/build-www.mjs",
+    "build:standalone": "node build-standalone.mjs",
+    "sync": "npm run build:www && npx cap sync android",
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^7.0.0"
+  }
+}
