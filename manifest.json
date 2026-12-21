@@ -1,0 +1,10 @@
+{
+  "name": "LIMINAL POOLS 3D — Exploración No Lineal",
+  "short_name": "Liminal Pools",
+  "description": "Juego 3D no lineal de Poolrooms con gráficos realistas PBR, agua física y controles móviles.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b181c",
+  "theme_color": "#0b181c"
+}

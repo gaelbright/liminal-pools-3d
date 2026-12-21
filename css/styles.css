@@ -1,0 +1,797 @@
+/* ============================================================================
+   LIMINAL POOLS 3D — Mobile-First Architectural UI Design System (Vanilla CSS)
+   ============================================================================ */
+
+:root {
+  --bg-deep: hsl(192, 34%, 7%);
+  --glass-surface: hsla(194, 28%, 11%, 0.68);
+  --glass-surface-strong: hsla(194, 32%, 9%, 0.88);
+  --glass-light: hsla(186, 40%, 96%, 0.10);
+  --glass-border: hsla(185, 45%, 85%, 0.18);
+  --glass-border-strong: hsla(182, 55%, 78%, 0.34);
+
+  --text-primary: hsl(185, 25%, 95%);
+  --text-secondary: hsla(186, 20%, 82%, 0.82);
+  --text-muted: hsla(186, 16%, 68%, 0.68);
+
+  --accent-aqua: hsl(181, 68%, 58%);
+  --accent-aqua-soft: hsla(181, 68%, 58%, 0.22);
+  --accent-sun: hsl(39, 84%, 68%);
+  --accent-sun-soft: hsla(39, 84%, 68%, 0.22);
+  --accent-emerald: hsl(162, 62%, 54%);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#app-root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#gl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* Subtle underwater submergence tint overlay when wading deep / crouching */
+#submerge-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, hsla(183, 78%, 36%, 0.14), hsla(190, 86%, 16%, 0.48));
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  z-index: 2;
+}
+
+/* Touch Input Layer (sits behind HUD buttons, captures dual-thumb multi-touch) */
+#touch-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  touch-action: none;
+}
+
+/* Center subtle reticle */
+#reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: hsla(185, 30%, 96%, 0.55);
+  box-shadow: 0 0 8px hsla(190, 50%, 10%, 0.45);
+  pointer-events: none;
+  z-index: 5;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#reticle.interactive {
+  transform: translate(-50%, -50%) scale(2.1);
+  background: transparent;
+  border: 1.5px solid var(--accent-aqua);
+  box-shadow: 0 0 14px hsla(181, 75%, 60%, 0.55);
+}
+
+/* ============================================================================
+   Top HUD Bar (Mobile Safe-Area Aware, Minimalist & Non-Intrusive)
+   ============================================================================ */
+#hud-top {
+  position: absolute;
+  top: calc(10px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.zone-badge {
+  background: var(--glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 7px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  max-width: min(56vw, 270px);
+  box-shadow: 0 8px 24px hsla(195, 50%, 4%, 0.32);
+}
+
+.zone-label-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.zone-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-aqua);
+  flex-shrink: 0;
+}
+
+#zone-name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+.resonator-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.res-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid hsla(184, 40%, 82%, 0.45);
+  background: transparent;
+  transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.res-pip.active {
+  background: var(--accent-aqua);
+  border-color: var(--accent-aqua);
+  transform: scale(1.15);
+}
+
+/* Glass Icon Buttons */
+.icon-btn {
+  appearance: none;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-primary);
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 6px 18px hsla(195, 50%, 4%, 0.28);
+  transition: background-color 0.16s ease, transform 0.12s ease, border-color 0.16s ease;
+}
+
+.icon-btn:hover {
+  background: hsla(192, 28%, 16%, 0.82);
+  border-color: var(--glass-border-strong);
+}
+
+.icon-btn:active {
+  transform: scale(0.93);
+}
+
+.icon-btn.active {
+  background: var(--accent-aqua-soft);
+  border-color: var(--accent-aqua);
+  color: hsl(181, 85%, 78%);
+}
+
+.icon-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ============================================================================
+   Toast / Discovery & Echo Banner
+   ============================================================================ */
+#toast-banner {
+  position: absolute;
+  top: calc(74px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  background: var(--glass-surface-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-md);
+  padding: 9px 16px;
+  max-width: min(88vw, 420px);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 12;
+  transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 12px 32px hsla(195, 55%, 4%, 0.42);
+}
+
+#toast-banner.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#toast-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+#toast-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+/* ============================================================================
+   Context-Sensitive Interaction Prompt (Tappable on Mobile & Press E on PC)
+   ============================================================================ */
+#interact-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: calc(126px + var(--safe-bottom));
+  transform: translateX(-50%) translateY(10px);
+  background: var(--glass-surface-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--accent-aqua);
+  border-radius: var(--radius-pill);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 11;
+  box-shadow: 0 10px 28px hsla(192, 60%, 5%, 0.48);
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+  max-width: 90vw;
+}
+
+#interact-prompt.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+#interact-prompt:active {
+  transform: translateX(-50%) scale(0.95);
+}
+
+.interact-key-hint {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--accent-aqua-soft);
+  color: hsl(181, 80%, 76%);
+  border: 1px solid hsla(181, 70%, 60%, 0.35);
+}
+
+/* ============================================================================
+   Mobile Dual-Thumb Virtual Joystick & Action Cluster
+   ============================================================================ */
+#joystick-zone {
+  position: absolute;
+  left: calc(18px + var(--safe-left));
+  bottom: calc(20px + var(--safe-bottom));
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: hsla(192, 26%, 12%, 0.38);
+  border: 1.5px solid hsla(185, 42%, 85%, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 9;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.25s ease, border-color 0.2s ease;
+}
+
+#joystick-zone.active {
+  border-color: hsla(181, 70%, 64%, 0.52);
+  background: hsla(192, 30%, 14%, 0.52);
+}
+
+#joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, hsla(183, 60%, 92%, 0.85), hsla(184, 48%, 68%, 0.52));
+  border: 1px solid hsla(185, 60%, 95%, 0.55);
+  box-shadow: 0 4px 14px hsla(195, 50%, 5%, 0.42);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+#mobile-actions {
+  position: absolute;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(20px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: 10;
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.action-pill {
+  appearance: none;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-primary);
+  height: 46px;
+  min-width: 46px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 6px 20px hsla(195, 50%, 4%, 0.34);
+  transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.action-pill:active {
+  transform: scale(0.93);
+}
+
+.action-pill.active {
+  background: var(--accent-aqua-soft);
+  border-color: var(--accent-aqua);
+  color: hsl(181, 88%, 80%);
+}
+
+.action-pill.sun-active {
+  background: hsla(38, 76%, 20%, 0.88);
+  border-color: hsl(40, 90%, 64%);
+  color: hsl(42, 96%, 90%);
+}
+
+.action-pill svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+@media (max-width: 440px) {
+  .action-pill span.btn-label {
+    display: none;
+  }
+  .action-pill {
+    padding: 0;
+    width: 46px;
+  }
+  #joystick-zone {
+    width: 106px;
+    height: 106px;
+    left: calc(12px + var(--safe-left));
+    bottom: calc(16px + var(--safe-bottom));
+  }
+}
+
+/* On desktop fine pointer without touch, soften joystick opacity unless touched */
+@media (hover: hover) and (pointer: fine) {
+  body:not(.touch-detected) #joystick-zone {
+    opacity: 0.32;
+  }
+}
+
+/* ============================================================================
+   Modals: Title Screen, Architectural Blueprint Map, Settings, Ending Modal
+   ============================================================================ */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: hsla(194, 38%, 6%, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.modal-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#modal-start.modal-backdrop {
+  background: hsla(194, 34%, 7%, 0.34);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: min(88dvh, 660px);
+  overflow-y: auto;
+  background: hsla(193, 30%, 10%, 0.90);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: 0 24px 64px hsla(195, 60%, 3%, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent-aqua);
+}
+
+.modal-card h1, .modal-card h2 {
+  margin: 2px 0 0;
+  font-size: clamp(22px, 5vw, 28px);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.modal-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.feature-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.feature-item {
+  background: hsla(190, 24%, 15%, 0.55);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.feature-item strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+
+.feature-item span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.primary-btn {
+  appearance: none;
+  border: 1px solid hsla(181, 75%, 72%, 0.5);
+  background: linear-gradient(180deg, hsl(182, 58%, 46%), hsl(185, 64%, 36%));
+  color: hsl(190, 30%, 98%);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  padding: 13px 20px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  width: 100%;
+  box-shadow: 0 10px 26px hsla(184, 70%, 22%, 0.38);
+  transition: transform 0.12s ease, filter 0.16s ease;
+}
+
+.primary-btn:hover {
+  filter: brightness(1.07);
+}
+
+.primary-btn:active {
+  transform: scale(0.98);
+}
+
+.secondary-btn {
+  appearance: none;
+  border: 1px solid var(--glass-border);
+  background: hsla(190, 22%, 16%, 0.65);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.secondary-btn:hover {
+  background: hsla(190, 24%, 21%, 0.85);
+}
+
+/* Blueprint Map Canvas Container */
+.map-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 0.82;
+  max-height: 310px;
+  background: hsl(193, 35%, 8%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+#map-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+/* Hydraulic Status Bar inside Map */
+.hydraulic-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hydraulic-chip {
+  background: hsla(190, 25%, 14%, 0.65);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hydraulic-chip span.chip-title {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.hydraulic-chip strong {
+  color: var(--accent-aqua);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* Settings Controls */
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: hsla(190, 24%, 14%, 0.52);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+}
+
+.setting-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.setting-label strong {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.setting-label span {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.segmented-control {
+  display: inline-flex;
+  background: hsla(194, 35%, 7%, 0.75);
+  border: 1px solid var(--glass-border);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--accent-aqua-soft);
+  color: hsl(181, 88%, 80%);
+}
+
+input[type="range"].clean-slider {
+  width: 120px;
+  accent-color: var(--accent-aqua);
+}
+
+.fps-readout {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+@media (max-height: 500px) {
+  .modal-backdrop {
+    padding: 8px 14px;
+  }
+  .modal-card {
+    max-width: 680px;
+    max-height: 94dvh;
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .modal-card h1, .modal-card h2 {
+    font-size: 19px;
+  }
+  .modal-desc {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .feature-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .feature-item {
+    padding: 6px 8px;
+  }
+  .feature-item strong {
+    font-size: 11px;
+  }
+  .feature-item span {
+    font-size: 10px;
+    line-height: 1.22;
+  }
+  .primary-btn {
+    padding: 9px 16px;
+    font-size: 13.5px;
+  }
+  .map-frame {
+    max-height: 155px;
+  }
+  #interact-prompt {
+    bottom: calc(22px + var(--safe-bottom));
+  }
+}

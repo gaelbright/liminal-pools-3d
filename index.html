@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b181c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Explora un complejo arquitectónico liminal de Poolrooms en 3D no lineal con gráficos realistas PBR, agua física, válvulas hidráulicas y múltiples finales." />
+  <title>LIMINAL POOLS 3D — Exploración No Lineal</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b181c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%235eead4' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%235eead4'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main id="app-root">
+    <!-- Real-time 4-Pass WebGL2 PBR + Planar Water Reflection Canvas -->
+    <canvas id="gl-canvas" aria-label="Vista 3D de Poolrooms"></canvas>
+    <div id="submerge-overlay"></div>
+
+    <!-- Dual-Thumb Multi-Touch Input Surface -->
+    <div id="touch-layer"></div>
+    <div id="reticle"></div>
+
+    <!-- Minimalist Safe-Area Top HUD -->
+    <header id="hud-top">
+      <div class="hud-cluster">
+        <div class="zone-badge">
+          <div class="zone-label-row">
+            <span class="zone-dot"></span>
+            <span id="zone-name">El Atrio Solar</span>
+          </div>
+          <div class="progress-row">
+            <span class="resonator-pips" id="resonator-pips" title="Resonadores Armonizados">
+              <span class="res-pip"></span>
+              <span class="res-pip"></span>
+              <span class="res-pip"></span>
+              <span class="res-pip"></span>
+              <span class="res-pip"></span>
+            </span>
+            <span title="Anomalías Registradas">Δ <span id="anomaly-count">0/6</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-cluster">
+        <button id="btn-map" class="icon-btn" type="button" aria-label="Abrir Plano Hidráulico" title="Plano Hidráulico (M)">
+          <svg viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" type="button" aria-label="Ajustes Gráficos y Controles" title="Ajustes">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+        <button id="btn-fullscreen" class="icon-btn" type="button" aria-label="Pantalla Completa" title="Pantalla Completa">
+          <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Atmospheric Discovery & Acoustic Sonar Toast -->
+    <div id="toast-banner" role="status" aria-live="polite">
+      <div id="toast-title">El Atrio Solar</div>
+      <div id="toast-sub">Explora libremente las 6 alas interconectadas.</div>
+    </div>
+
+    <!-- Context-Sensitive Tappable Action Prompt -->
+    <button id="interact-prompt" type="button">
+      <span class="interact-key-hint">TOCAR / E</span>
+      <span id="interact-text">Interactuar</span>
+    </button>
+
+    <!-- Left Virtual Thumbstick -->
+    <div id="joystick-zone" aria-hidden="true">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- Right Thumb Ergonomic Action Cluster -->
+    <div id="mobile-actions">
+      <div class="action-row">
+        <button id="btn-echo" class="action-pill" type="button" title="Pulso de Eco Acústico (Q)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg>
+          <span class="btn-label">Eco</span>
+        </button>
+        <button id="btn-flashlight" class="action-pill" type="button" title="Linterna Sumergible (F)">
+          <svg viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V3h12z"></path><line x1="6" y1="6" x2="18" y2="6"></line><line x1="12" y1="12" x2="12" y2="12.01"></line></svg>
+          <span class="btn-label">Luz</span>
+        </button>
+        <button id="btn-crouch" class="action-pill" type="button" title="Agacharse / Sumergir (C)">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14m0 0l-5-5m5 5l5-5"></path></svg>
+          <span class="btn-label">Bajar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         1. Title Screen & Non-Linear Overview Modal
+         ==================================================================== -->
+    <section id="modal-start" class="modal-backdrop open" aria-labelledby="start-title">
+      <div class="modal-card">
+        <div>
+          <div class="modal-eyebrow">WebGL2 PBR · Exploración Liminal No Lineal</div>
+          <h1 id="start-title">LIMINAL POOLS 3D</h1>
+        </div>
+        <p class="modal-desc">
+          Despiertas en un complejo infinito de piscinas arquitectónicas inundadas de luz solar, ecos de agua tibia y bóvedas sumergidas. No existe un camino único: explora 6 sectores interconectados en cualquier orden, manipula el nivel freático con válvulas hidráulicas y descubre sus 3 salidas ocultas.
+        </p>
+        <div class="feature-strip">
+          <div class="feature-item">
+            <strong>Móvil Dual-Touch</strong>
+            <span>Pulgar izq. para caminar/nadar · Pulgar der. para mirar y tocar objetos.</span>
+          </div>
+          <div class="feature-item">
+            <strong>Puzles Hidráulicos</strong>
+            <span>Inunda pozos para flotar a santuarios altos o drénalos para revelar túneles.</span>
+          </div>
+          <div class="feature-item">
+            <strong>Pulso de Eco 3D</strong>
+            <span>Usa «Eco» para escuchar la resonancia espacial de objetivos cercanos.</span>
+          </div>
+          <div class="feature-item">
+            <strong>Teclado / Ratón</strong>
+            <span>También compatible con WASD, Ratón, E (usar), F (luz), Q (eco) y M (mapa).</span>
+          </div>
+        </div>
+        <button id="btn-start-game" class="primary-btn" type="button">Sumergirse en las Poolrooms</button>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         2. Live Fog-of-War Architectural Blueprint Map Modal
+         ==================================================================== -->
+    <section id="modal-map" class="modal-backdrop" aria-labelledby="map-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">Cartografía Dinámica</div>
+            <h2 id="map-title">Plano Hidráulico</h2>
+          </div>
+          <button id="btn-close-map" class="secondary-btn" type="button">Cerrar</button>
+        </div>
+
+        <div class="map-frame">
+          <canvas id="map-canvas"></canvas>
+        </div>
+
+        <div class="hydraulic-bar">
+          <div class="hydraulic-chip">
+            <span class="chip-title">Circuito A (Atrio · Columnas · Cisterna)</span>
+            <strong id="circuit-a-status">INUNDADO (-0.06 m)</strong>
+          </div>
+          <div class="hydraulic-chip">
+            <span class="chip-title">Circuito B (Termas · Rotonda Abisal)</span>
+            <strong id="circuit-b-status">INUNDADO (-0.06 m)</strong>
+          </div>
+        </div>
+
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#ffffff"></span>Tú</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#fbd38d"></span>Resonador</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#4fd1c5"></span>Armonizado</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#f6ad55"></span>Válvula</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         3. Mobile Graphics & Control Settings Modal
+         ==================================================================== -->
+    <section id="modal-settings" class="modal-backdrop" aria-labelledby="settings-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">Motor WebGL2 PBR</div>
+            <h2 id="settings-title">Ajustes</h2>
+          </div>
+          <button id="btn-close-settings" class="secondary-btn" type="button">Listo</button>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-row">
+            <div class="setting-label">
+              <strong>Calidad Gráfica</strong>
+              <span>Reflejos planares, rayos volumétricos y resolución</span>
+            </div>
+            <div class="segmented-control">
+              <button class="seg-btn" type="button" data-quality="balanced">Fluido</button>
+              <button class="seg-btn active" type="button" data-quality="high">Alto</button>
+              <button class="seg-btn" type="button" data-quality="ultra">Ultra</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label">
+              <strong>Sensibilidad Táctil / Cámara</strong>
+              <span>Velocidad de giro al deslizar</span>
+            </div>
+            <input id="slider-sensitivity" class="clean-slider" type="range" min="0.45" max="2.0" step="0.05" value="1.0" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label">
+              <strong>Volumen Acústico 3D</strong>
+              <span>Reverberación de piscina, pasos y ecos</span>
+            </div>
+            <input id="slider-volume" class="clean-slider" type="range" min="0" max="1" step="0.05" value="0.78" />
+          </div>
+        </div>
+
+        <div id="fps-readout" class="fps-readout">60 FPS</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         4. Non-Linear Ending Modal (Allows Continuing Exploration!)
+         ==================================================================== -->
+    <section id="modal-ending" class="modal-backdrop" aria-labelledby="ending-title">
+      <div class="modal-card">
+        <div>
+          <div id="ending-eyebrow" class="modal-eyebrow">FINAL DESCUBIERTO</div>
+          <h2 id="ending-title">El Ascenso Solar</h2>
+        </div>
+        <p id="ending-desc" class="modal-desc"></p>
+        <div id="ending-stats" class="feature-strip"></div>
+        <button id="btn-continue-exploring" class="primary-btn" type="button">Seguir Explorando Otros Caminos</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
